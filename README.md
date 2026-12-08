@@ -1,69 +1,30 @@
-# Caesar Cipher (C++)
+# Caesar Cipher
 
-A small C++17 command-line tool to **encrypt, decrypt and crack** Caesar ciphers. Cracking uses frequency analysis to show *why* the cipher is insecure. It's built as a tested library plus CLI.
+I started this as a C++ exercise with one file and a menu to shift letters forward or backward. I used AI to help split it into a CLI and a small library with tests. The repo still has its original name, PASSWORD-MAKER. [First version](https://github.com/asmithprabhav-commits/PASSWORD-MAKER/blob/f0495da554556e5de99b63f3cde9ac25368961fd/enc%26dec.cpp/project.cpp)
 
-> This repository is named PASSWORD-MAKER, but the code is a Caesar cipher tool. It doesn't generate passwords.
+Shifting `a` by −3 used to give `^` because C++ can return a negative remainder. Now the code brings the shift into the range 0–25 before applying it. The tests include `abc` shifted by −3 and expect `xyz`. [Tests](tests/test_caesar.cpp)
 
-## How it works
+## Build and try it
 
-- **Encrypt:** each ASCII letter moves `k` places forward in the alphabet, wrapping around with `% 26`. Case is kept, and everything else (digits, punctuation, UTF-8 characters) passes through unchanged.
-- **Decrypt:** the same shift with the inverse key `26 − k`.
-- **Any integer key works,** including negative or huge ones: keys are normalised to 0–25 with `((k % 26) + 26) % 26`, because C++ `%` keeps the sign.
-- **Crack:** tries all 26 keys and scores each result by its chi-squared distance from English letter frequencies. The lowest score is almost always the right key for a normal sentence.
+Use CMake 3.14 or newer with a C++17 compiler.
 
-| Operation | Time | Space |
-|---|---|---|
-| encrypt / decrypt | O(n) | O(n) |
-| crack | O(26·n) = O(n) | O(26·n) |
-
-## Usage
-
-```bash
-cmake -S . -B build && cmake --build build
-./build/caesar                                   # interactive menu
-./build/caesar encrypt 3 "Attack at Dawn!"       # Dwwdfn dw Gdzq!
-./build/caesar decrypt 3 "Dwwdfn dw Gdzq!"       # Attack at Dawn!
-./build/caesar crack "Phhw ph qhdu wkh rog oleudub dw vhyhq wrqljkw"
-# Most likely key: 3
-# Meet me near the old library at seven tonight
+```sh
+cmake -S . -B build
+cmake --build build
+./build/caesar encrypt -3 "abc"
+# xyz
+./build/caesar decrypt -3 "xyz"
+# abc
 ```
 
-No CMake? `g++ -std=c++17 -O2 src/*.cpp -o caesar`
+With the Visual Studio generator, run `build/Debug/caesar.exe`. Running the executable without arguments opens the original-style menu.
 
-## Project structure
+The `crack` command tries all 26 shifts and ranks them by how closely the letters match typical English. This gives better guesses on longer English text. A Caesar cipher is easy to break and is only useful here as an exercise.
 
-```
-src/caesar.hpp, caesar.cpp   library: normalize, encrypt, decrypt, crack
-src/main.cpp                 command line (interactive and one-shot)
-tests/test_caesar.cpp        tests (no framework needed)
-```
+## Tests
 
-## Testing
-
-```bash
-cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
+```sh
+ctest --test-dir build -C Debug --output-on-failure
 ```
 
-The tests cover:
-- known vectors, including ROT13;
-- negative and very large keys;
-- a round trip for every key from −60 to 60;
-- non-ASCII text passing through unchanged;
-- frequency analysis recovering the key.
-
-CI builds on **Linux and Windows** with `-Wall -Wextra -Wpedantic -Werror`, runs the tests under **AddressSanitizer and UndefinedBehaviorSanitizer**, smoke-tests the CLI, and scans with **CodeQL**.
-
-On the author's Windows machine the code compiles cleanly with the same strict flags (GCC 6.3), but Windows Application Control blocks running self-built programs, so the tests execute in CI.
-
-## Bugs fixed from the first version
-
-| Bug | Fix |
-|---|---|
-| Negative shift gave non-letters (`'a'` − 3 became `'^'`) | Key normalisation |
-| `isalpha()` on a signed `char`: undefined behaviour for non-ASCII input | ASCII range checks |
-| Non-numeric input left the shift uninitialised; any choice other than 1 meant decrypt | Validated input with retries |
-| Compiled `project.exe` committed to Git | Removed; build from source (git-ignored) |
-
-## Security note
-
-Caesar is a **teaching cipher, not encryption**: with only 25 possible keys, `crack` breaks it in microseconds. Use a real authenticated cipher (for example AES-GCM via libsodium or OpenSSL) for anything that matters.
+The tests cover negative shifts, round trips, and non-ASCII text. [Changelog](CHANGELOG.md)
