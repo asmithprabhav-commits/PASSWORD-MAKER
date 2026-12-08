@@ -1,0 +1,5 @@
+# build output: binaries are built from source, never committed
+build/
+*.exe
+*.o
+*.obj
